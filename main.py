@@ -1,8 +1,15 @@
 from fastapi import FastAPI
 from models import product
+from database import session,engine
+import database_models
+
+
 
 
 app = FastAPI() # Create a FastAPI instance
+
+
+database_models.base.metadata.create_all(bind=engine)  # Create the database tables based on the defined models
 
 
 #GET : Read
@@ -17,6 +24,11 @@ product(id=2, name="Product 2", description="Description of Product 2", quantity
 product(id=3, name="Product 3", description="Description of Product 3", quantity=15, price=29.99)
 
 ] #List to store products
+
+
+def init_db(): #Define a function to initialize the database with sample products
+    db = session()  
+    
 
 
 def greet(): #Define a function to return a greeting message
@@ -35,6 +47,8 @@ def read_root():
 
 @app.get("/products")  #GET /products -- list all products
 def list_products():
+    db =session()  # Create a new database session
+    db.query
     return products()
 
 
@@ -70,4 +84,6 @@ def delete_product(product_id: int):
             deleted_product = products_list.pop(i)
             return deleted_product
     return error_404()
+
+
 
