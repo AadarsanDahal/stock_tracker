@@ -75,6 +75,16 @@ def error_404(): #Define a function to return a 404 error message
 def read_root():
     return greet()
 
+
+@app.head("/")
+def health_check():
+    return ""
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
 @app.get("/Products")  #GET /products -- list all products
 def list_products(db:Session =Depends(get_db_session)):  
     db_products = db.query(database_models.Product).all()  
