@@ -1,4 +1,5 @@
 from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from models import product
 from database import session,engine
 import database_models
@@ -8,10 +9,17 @@ from sqlalchemy.orm import Session
 
 
 
-app = FastAPI() # Create a FastAPI instance
+app = FastAPI()
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-database_models.base.metadata.create_all(bind=engine)  # Create the database tables based on the defined models
+database_models.base.metadata.create_all(bind=engine)
 
 
 #GET : Read
@@ -86,31 +94,38 @@ def get_product_by_name(product_name: str, db:Session =Depends(get_db_session)):
 
 
 
-@app.post("/products")  #POST /products -- create a new product
-def create_product(product: product ,db:Session =Depends(get_db_session)):
-    db.add(database_models.Product(**product.model_dump()))
+@app.post("/products")
+def create_product(product: product, db: Session = Depends(get_db_session)):
+    db_product = database_models.Product(**product.model_dump())
+    db.add(db_product)
     db.commit()
-    return product
+    db.refresh(db_product)
+    return db_product
 
 
 #updating a product
 @app.put("/products/{product_id}")  #PUT /products/{product_id} -- update a product by its ID
-def update_product(product_id: int, updated_product: product):
-    for i in range(len(products_list)):
-        if products_list[i].id == product_id:
-            products_list[i] = updated_product
-            return updated_product
-    return error_404()
+def update_product(product_id: int, updated_product: product, db: Session = Depends(get_db_session)):
+    db_product = db.query(database_models.Product).filter(database_models.Product.id == product_id).first()
+    if not db_product:
+        return error_404()
+    for key, value in updated_product.model_dump(exclude_none=True).items():
+        if key != "id":
+            setattr(db_product, key, value)
+    db.commit()
+    return db_product
+
 
 
 #delete a procudt 
 @app.delete("/products/{product_id}")  #DELETE /products/{product_id} -- delete a product by its ID
-def delete_product(product_id: int):
-    for i in range (len(products_list)):
-        if products_list[i].id == product_id:
-            deleted_product = products_list.pop(i)
-            return deleted_product
-    return error_404()
-
+def delete_product(product_id: int, db: Session = Depends(get_db_session)):
+    db_product = db.query(database_models.Product).filter(database_models.Product.id == product_id).first()
+    if not db_product:
+        return error_404()
+    db.delete(db_product)
+    db.commit()
+    return db_product
+   
 
 
